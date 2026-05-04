@@ -8,17 +8,61 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <thread>
+#include "parser.hpp"
+#include <unordered_map>
+
+using enum Commands;
+
+std::unordered_map<std::string, std::string> globalStorage;
 
 void handle_client(int client_fd){
+  RespParser parser;
   char buf[1024];
     while (true){
       if (recv(client_fd, buf, sizeof(buf), 0) <= 0){
         std::cerr << "Failed to receive bytes from client or client disconnected";
         break;
       };
-      const char* res{"+PONG\r\n"}; // default response
-      send(client_fd, res, strlen(res), 0);
-      std::cout << "Responded";
+      RedisValue data = parser.decode(buf);
+      RespType dataType = data.type;
+      switch (dataType)
+      {
+      case RespType::Array:
+        if (data.array_value.size() >= 1){
+          Commands cmd{parseCommand(data.array_value[0].string_value)};
+          if (cmd == ECHO){
+            std::string response{parser.encodeToBulkString(data.array_value[1].string_value)};
+            send(client_fd, response.c_str(), response.length(), 0);
+          }
+          else if (cmd == SET){
+            std::string key {data.array_value[1].string_value}; 
+            std::string value {data.array_value[2].string_value}; 
+            globalStorage[key] = value;
+
+            std::string response{parser.encodeToSimpleString("OK")};
+            send(client_fd, response.c_str(), response.length(), 0);
+          }
+          else if (cmd == GET){
+            std::string key {data.array_value[1].string_value}; 
+            auto it = globalStorage.find(key);
+            if (it == globalStorage.end()){
+              send(client_fd, "$-1\r\n", strlen("$-1\r\n"), 0);
+              break;
+            }
+            std::string value {it->second};
+            std::string parsedValue {parser.encodeToBulkString(value)};
+            send(client_fd, parsedValue.c_str(), parsedValue.length(), 0);
+          }
+          if (cmd == PING){
+            const char* defaultRes{"+PONG\r\n"}; // default response
+            send(client_fd, defaultRes, strlen(defaultRes), 0);
+          }
+        }
+        break;
+      default:
+        break;
+      }
+      std::cout << "Responded" << '\n';
     }
   close(client_fd);
 }

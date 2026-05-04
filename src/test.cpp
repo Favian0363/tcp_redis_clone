@@ -1,17 +1,22 @@
-#include "parser.hpp"
-#include <iostream>
+// commented out to avoid linker errors
+// #include "parser.hpp"
+// #include <iostream>
 
-int main(){
-    RespParser parser;
-    std::string msg{"*2\r\n$4\r\nECHO\r\n$3\r\nhey\r\n"};
+// int main(){
+//     RespParser parser;
 
-    RedisValue data = parser.decode(msg);
+//     std::string msg{"*2\r\n$4\r\nECHO\r\n$3\r\nhey\r\n"};
+//     RedisValue data = parser.decode(msg);
 
-    std::cout << data << '\n';
+//     std::cout << data << '\n';
 
-    std::string msg{"$3\r\nhey\r\n"};
+//     msg = "$10\r\nheyheyheyo\r\n";
+//     data = parser.decode(msg);
 
-    RedisValue data = parser.decode(msg);
+//     std::cout << data << '\n';
 
-    std::cout << data << '\n';
-}
+//     msg = "+OK\r\n";
+//     data = parser.decode(msg);
+
+//     std::cout << data << '\n';
+// }
